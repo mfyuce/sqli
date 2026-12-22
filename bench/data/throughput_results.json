@@ -1,0 +1,62 @@
+[
+  {
+    "detector": "Ours (fingerprint)",
+    "impl": "Rust",
+    "tpr": "100.00",
+    "fpr": "0.00",
+    "accuracy": "100.00",
+    "latency_us": 103.4,
+    "throughput_qps": 9667,
+    "total_s": 0.227
+  },
+  {
+    "detector": "Ours (fingerprint)",
+    "impl": "Java",
+    "tpr": "100.00",
+    "fpr": "0.00",
+    "accuracy": "100.00",
+    "latency_us": 524.2,
+    "throughput_qps": 1908,
+    "total_s": 1.15
+  },
+  {
+    "detector": "Ours (fingerprint)",
+    "impl": "Python",
+    "tpr": "100.00",
+    "fpr": "0.00",
+    "accuracy": "100.00",
+    "latency_us": 789.2,
+    "throughput_qps": 1267,
+    "total_s": 1.731
+  },
+  {
+    "detector": "libinjection",
+    "impl": "C",
+    "tpr": "42.63",
+    "fpr": "39.11",
+    "accuracy": "58.23",
+    "latency_us": 4.9,
+    "throughput_qps": 206168,
+    "total_s": 0.011
+  },
+  {
+    "detector": "OWASP CRS (regex)",
+    "impl": "Python",
+    "tpr": "79.00",
+    "fpr": "96.26",
+    "accuracy": "14.68",
+    "latency_us": 34.4,
+    "throughput_qps": 29047,
+    "total_s": 0.075
+  },
+  {
+    "detector": "ML (TF-IDF+LR)",
+    "impl": "Python",
+    "tpr": "99.37",
+    "fpr": "0.00",
+    "accuracy": "99.91",
+    "latency_us": 7185.8,
+    "throughput_qps": 139,
+    "total_s": 15.758
+  }
+]

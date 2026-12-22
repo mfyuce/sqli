@@ -1,0 +1,52 @@
+{
+  "n": 25000000,
+  "seed": 42,
+  "lookups_per_test": 1000000,
+  "num_runs": 5,
+  "aggregation": "median",
+  "source_files": [
+    "n25M_run1.json",
+    "n25M_run2.json",
+    "n25M_run3.json",
+    "n25M_run4.json",
+    "n25M_run5.json"
+  ],
+  "backends": [
+    {
+      "backend": "HashSet<[u8;32]>",
+      "insert_total_ms": 4658.272540999999,
+      "hit_lookup_ns_avg": 184.855693,
+      "miss_lookup_ns_avg": 106.378303,
+      "rss_delta_bytes": 1107296256,
+      "structural_memory_bytes": 1107296272,
+      "empirical_false_allow_rate": 0.0
+    },
+    {
+      "backend": "Cuckoo (8-bit fp, capacity=1.5n)",
+      "insert_total_ms": 3554.1234400000003,
+      "hit_lookup_ns_avg": 86.482197,
+      "miss_lookup_ns_avg": 151.120477,
+      "rss_delta_bytes": 67108864,
+      "structural_memory_bytes": 67108888,
+      "empirical_false_allow_rate": 0.011668
+    },
+    {
+      "backend": "Cuckoo (8-bit fp, capacity=3.0n)",
+      "insert_total_ms": 2875.2297759999997,
+      "hit_lookup_ns_avg": 91.092345,
+      "miss_lookup_ns_avg": 156.013346,
+      "rss_delta_bytes": 134217728,
+      "structural_memory_bytes": 134217752,
+      "empirical_false_allow_rate": 0.005754
+    },
+    {
+      "backend": "Bloom k=20 eps=1e-6",
+      "insert_total_ms": 14191.862277,
+      "hit_lookup_ns_avg": 408.4341,
+      "miss_lookup_ns_avg": 256.102697,
+      "rss_delta_bytes": 89784320,
+      "structural_memory_bytes": 89859928,
+      "empirical_false_allow_rate": 1e-06
+    }
+  ]
+}

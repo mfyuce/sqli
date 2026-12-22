@@ -1,0 +1,17 @@
+[package]
+name = "membership-bench"
+version = "0.1.0"
+edition = "2021"
+description = "R2-5(a) empirical bench: HashSet vs Cuckoo vs Bloom on 32-byte SHA-256 fingerprints"
+
+[dependencies]
+ahash = "0.8"
+cuckoofilter = "0.5"
+rand = "0.8"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

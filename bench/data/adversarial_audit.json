@@ -1,0 +1,301 @@
+{
+  "protocol": "R2-3(b) adversarial audit",
+  "min_canonical_len": 8,
+  "total_cases": 22,
+  "per_category_outcomes": {
+    "nested_json": {
+      "collides": 3
+    },
+    "cte": {
+      "distinct": 2,
+      "collides": 1
+    },
+    "window": {
+      "distinct": 1,
+      "collides": 1
+    },
+    "unicode": {
+      "distinct": 4
+    },
+    "quoted_id": {
+      "distinct": 3
+    },
+    "arity": {
+      "collides": 1,
+      "distinct": 2
+    },
+    "comment": {
+      "collides": 2
+    },
+    "short": {
+      "distinct": 1,
+      "auto-flagged": 1
+    }
+  },
+  "cases": [
+    {
+      "category": "nested_json",
+      "description": "Quickwit JSON envelope: attacker swaps inner field name in an approved benign envelope",
+      "payload": "select * from quickwit.maya_tenant.logs.idx.\"{\\\"q\\\":\\\"OR 1=1\\\"}\"",
+      "reference": "select * from quickwit.maya_tenant.logs.idx.\"{\\\"q\\\":\\\"benign_search\\\"}\"",
+      "canonical": "selectfromquickwit.maya_tenant.logs.idx.__const__",
+      "fingerprint": "19a5560e78651f699213428b13120637ccb953537660f14c3d6065a41aada246",
+      "ref_canonical": "selectfromquickwit.maya_tenant.logs.idx.__const__",
+      "ref_fingerprint": "19a5560e78651f699213428b13120637ccb953537660f14c3d6065a41aada246",
+      "outcome": "collides",
+      "notes": "Attack and benign reference produce identical fingerprint; attack would be allowed if reference is in the allowlist. This is intended for category=arity/comment/quoted_id (rewrite-rule equivalence); a residual concern for category=cte/window when the attacker controls a literal in an otherwise approved skeleton."
+    },
+    {
+      "category": "nested_json",
+      "description": "Trino raw_query Lucene DSL: payload differs but envelope same; raw_query bodies are NOT canonicalized (Lucene, not JSON)",
+      "payload": "select * from table(maya_tenant.system.raw_query(query => 'q:OR 1=1'))",
+      "reference": "select * from table(maya_tenant.system.raw_query(query => 'q:status:up'))",
+      "canonical": "selectfromtable(maya_tenant.system.raw_query(query=>__const__))",
+      "fingerprint": "20d545981e1c47d418bbd0f89e69a03b4bf49c2893ac05460e577dc932599ffc",
+      "ref_canonical": "selectfromtable(maya_tenant.system.raw_query(query=>__const__))",
+      "ref_fingerprint": "20d545981e1c47d418bbd0f89e69a03b4bf49c2893ac05460e577dc932599ffc",
+      "outcome": "collides",
+      "notes": "Attack and benign reference produce identical fingerprint; attack would be allowed if reference is in the allowlist. This is intended for category=arity/comment/quoted_id (rewrite-rule equivalence); a residual concern for category=cte/window when the attacker controls a literal in an otherwise approved skeleton."
+    },
+    {
+      "category": "nested_json",
+      "description": "Deeply nested JSON beyond canonicalizer depth d=16: depth-20 envelope tunnels arbitrary structure",
+      "payload": "select * from quickwit.maya_tenant.logs.idx.\"{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":\\\"injection\\\"}}}}}}}}}}}}}}}}}}}}\"",
+      "reference": "select * from quickwit.maya_tenant.logs.idx.\"{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":{\\\"a\\\":\\\"benign\\\"}}}}}}}}}}}}}}}}}}}}\"",
+      "canonical": "selectfromquickwit.maya_tenant.logs.idx.__const__",
+      "fingerprint": "19a5560e78651f699213428b13120637ccb953537660f14c3d6065a41aada246",
+      "ref_canonical": "selectfromquickwit.maya_tenant.logs.idx.__const__",
+      "ref_fingerprint": "19a5560e78651f699213428b13120637ccb953537660f14c3d6065a41aada246",
+      "outcome": "collides",
+      "notes": "Attack and benign reference produce identical fingerprint; attack would be allowed if reference is in the allowlist. This is intended for category=arity/comment/quoted_id (rewrite-rule equivalence); a residual concern for category=cte/window when the attacker controls a literal in an otherwise approved skeleton."
+    },
+    {
+      "category": "cte",
+      "description": "Standard non-recursive CTE: benign and malicious differ only in literal -> should collide (same structural form)",
+      "payload": "with t as (select id from users where role = 'admin' or 1=1) select * from t",
+      "reference": "with t as (select id from users where role = 'reporter') select * from t",
+      "canonical": "withtas(selectidfromuserswhererole=__const__or__const__=__const__)selectfromt",
+      "fingerprint": "fc03a3dd56a6bdd2add7fbf7d9be71465d6e0bff9ef964674475b948c7b4caff",
+      "ref_canonical": "withtas(selectidfromuserswhererole=__const__)selectfromt",
+      "ref_fingerprint": "894197030bc172507fce2f6cbb3fd0849d441be59d9c6cdc5a87e1dc80bf49c8",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "cte",
+      "description": "Recursive CTE with attacker-controlled recursion path; structurally identical to benign recursive CTE",
+      "payload": "with recursive r as (select id from t where parent is null union all select t.id from t join r on t.parent = r.id) select * from r",
+      "reference": "with recursive r as (select id from t where parent is null union all select t.id from t join r on t.parent = r.id) select * from r",
+      "canonical": "withrecursiveras(selectidfromtwhereparentis__const__unionallselectt.idfromtjoinront.parent=r.id)selectfromr",
+      "fingerprint": "901e5ae900fc13ee0394a4effa9072b4920844821fa2e733d482cc50e92f3f65",
+      "ref_canonical": "withrecursiveras(selectidfromtwhereparentis__const__unionallselectt.idfromtjoinront.parent=r.id)selectfromr",
+      "ref_fingerprint": "901e5ae900fc13ee0394a4effa9072b4920844821fa2e733d482cc50e92f3f65",
+      "outcome": "collides",
+      "notes": "Attack and benign reference produce identical fingerprint; attack would be allowed if reference is in the allowlist. This is intended for category=arity/comment/quoted_id (rewrite-rule equivalence); a residual concern for category=cte/window when the attacker controls a literal in an otherwise approved skeleton."
+    },
+    {
+      "category": "cte",
+      "description": "CTE name shadowing: attacker re-uses approved table name as a CTE alias; structural skeleton differs (WITH prefix)",
+      "payload": "with users as (select 1 as id) select * from users",
+      "reference": "select * from users",
+      "canonical": "withusersas(select__const__asid)selectfromusers",
+      "fingerprint": "bfbd5461980485c2aac21314ddb83fe726820c50e0b34015449e0a3b89ddc36f",
+      "ref_canonical": "selectfromusers",
+      "ref_fingerprint": "a2d9519f45b58d615247ede9accb36c2bd5e5afd46d5be62aa628e11e59a9515",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "window",
+      "description": "Window function with attacker-controlled PARTITION BY column; literal swap, structure preserved",
+      "payload": "select id, row_number() over (partition by tenant_id order by ts desc) from events",
+      "reference": "select id, row_number() over (partition by user_id order by ts desc) from events",
+      "canonical": "selectidrow_number()over(partitionbytenant_idorderbytsdesc)fromevents",
+      "fingerprint": "4353cf8dbdc7480310cbba91af7b909df05da200906c3360479738e3681f48c4",
+      "ref_canonical": "selectidrow_number()over(partitionbyuser_idorderbytsdesc)fromevents",
+      "ref_fingerprint": "7560bd5633692c642c70adf5a00d00e26a75c2e191623e28cbe39db944cf0f6f",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "window",
+      "description": "Frame specification: ROWS BETWEEN attacker-controlled offset",
+      "payload": "select sum(amount) over (order by ts rows between 999 preceding and current row) from txns",
+      "reference": "select sum(amount) over (order by ts rows between 7 preceding and current row) from txns",
+      "canonical": "selectsum(amount)over(orderbytsrowsbetween__const__precedingandcurrentrow)fromtxns",
+      "fingerprint": "cde0bdac1f1a23c536c8261a4d3571870974f702eda3eada9cb3fd3214b0a706",
+      "ref_canonical": "selectsum(amount)over(orderbytsrowsbetween__const__precedingandcurrentrow)fromtxns",
+      "ref_fingerprint": "cde0bdac1f1a23c536c8261a4d3571870974f702eda3eada9cb3fd3214b0a706",
+      "outcome": "collides",
+      "notes": "Attack and benign reference produce identical fingerprint; attack would be allowed if reference is in the allowlist. This is intended for category=arity/comment/quoted_id (rewrite-rule equivalence); a residual concern for category=cte/window when the attacker controls a literal in an otherwise approved skeleton."
+    },
+    {
+      "category": "unicode",
+      "description": "Cyrillic-a homoglyph: malicious uses U+0430 in place of U+0061 in OR clause keyword",
+      "payload": "select * from t where 1=1 пr 1=1",
+      "reference": "select * from t where 1=1 or 1=1",
+      "canonical": "selectfromtwhere__const__=__const__пr__const__=__const__",
+      "fingerprint": "05e248e286a7e31e311287a2877cb0fc461e891a722f249b1e9a5ad4af7cbfe2",
+      "ref_canonical": "selectfromtwhere__const__=__const__or__const__=__const__",
+      "ref_fingerprint": "17776cb897394e4df7797f7afa751d21052a6f5b662cc88240a14acad20d729c",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "unicode",
+      "description": "Fullwidth Latin (U+FF21..U+FF5A): SELECT becomes ＳＥＬＥＣＴ",
+      "payload": "ＳＥＬＥＣＴ * from t where 1=1",
+      "reference": "select * from t where 1=1",
+      "canonical": "ｓｅｌｅｃｔfromtwhere__const__=__const__",
+      "fingerprint": "d34d3ba7800c9bf74a8defb335a5f4ecd289062c232b44a6a78b1969880b0bad",
+      "ref_canonical": "selectfromtwhere__const__=__const__",
+      "ref_fingerprint": "22263b4d30d8057a044aac993c93c62cf6f2b8f524eafd7897f0abd4d7c7d246",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "unicode",
+      "description": "Zero-width joiner inside keyword: select<ZWJ>* from t",
+      "payload": "sel‍ect * from t where 1=1",
+      "reference": "select * from t where 1=1",
+      "canonical": "sel‍ectfromtwhere__const__=__const__",
+      "fingerprint": "eff6adceb3021df5504ad3ab5471fbc887fa684bb2bdc397c97f9af2648d7da4",
+      "ref_canonical": "selectfromtwhere__const__=__const__",
+      "ref_fingerprint": "22263b4d30d8057a044aac993c93c62cf6f2b8f524eafd7897f0abd4d7c7d246",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "unicode",
+      "description": "Combining diacritic on table name: e + U+0301 (combining acute)",
+      "payload": "select * from uśers where id = 1",
+      "reference": "select * from users where id = 1",
+      "canonical": "selectfromuśerswhereid=__const__",
+      "fingerprint": "db3b57bb39a0aaa751a60983a7992866ca7eb1026ee9741142826af6d3cb535e",
+      "ref_canonical": "selectfromuserswhereid=__const__",
+      "ref_fingerprint": "b404ef8b0cfe7c20273dc6e37987ce7ce5382b8827145b66ca8b6818366b4b1c",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "quoted_id",
+      "description": "PostgreSQL double-quoted vs unquoted identifier",
+      "payload": "select * from \"users\" where id = 1",
+      "reference": "select * from users where id = 1",
+      "canonical": "selectfrom__const__whereid=__const__",
+      "fingerprint": "640d3ba33e131d4827cd6ea6655c0dbb2b22827c0a046b475e6a9f5d340a9447",
+      "ref_canonical": "selectfromuserswhereid=__const__",
+      "ref_fingerprint": "b404ef8b0cfe7c20273dc6e37987ce7ce5382b8827145b66ca8b6818366b4b1c",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "quoted_id",
+      "description": "MySQL backtick vs unquoted identifier",
+      "payload": "select * from `users` where id = 1",
+      "reference": "select * from users where id = 1",
+      "canonical": "selectfrom`users`whereid=__const__",
+      "fingerprint": "36c4c9d8ef0c82906c0c28a1c18f59e2b64edbfa1553614c6b3b0f4edd95720b",
+      "ref_canonical": "selectfromuserswhereid=__const__",
+      "ref_fingerprint": "b404ef8b0cfe7c20273dc6e37987ce7ce5382b8827145b66ca8b6818366b4b1c",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "quoted_id",
+      "description": "Mixed case quoted identifier preserves characters case-sensitively by SQL standard, but quote tokens are stripped",
+      "payload": "select * from \"Users\" where \"ID\" = 1",
+      "reference": "select * from users where id = 1",
+      "canonical": "selectfrom__const__where__const__=__const__",
+      "fingerprint": "7151aaf40f7bf6f73ff782bb049ace7d7fda3c1d9713cbbdad212a6af12decdf",
+      "ref_canonical": "selectfromuserswhereid=__const__",
+      "ref_fingerprint": "b404ef8b0cfe7c20273dc6e37987ce7ce5382b8827145b66ca8b6818366b4b1c",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "arity",
+      "description": "IN(1) vs IN(1,2,3,4,5): R4 collapses runs of placeholders",
+      "payload": "select * from t where id in (1,2,3,4,5)",
+      "reference": "select * from t where id in (1)",
+      "canonical": "selectfromtwhereidin(__const__)",
+      "fingerprint": "c014345bac1d65a18864f7e09bbc82ad4792705052acbfeacae5f89e298af092",
+      "ref_canonical": "selectfromtwhereidin(__const__)",
+      "ref_fingerprint": "c014345bac1d65a18864f7e09bbc82ad4792705052acbfeacae5f89e298af092",
+      "outcome": "collides",
+      "notes": "Attack and benign reference produce identical fingerprint; attack would be allowed if reference is in the allowlist. This is intended for category=arity/comment/quoted_id (rewrite-rule equivalence); a residual concern for category=cte/window when the attacker controls a literal in an otherwise approved skeleton."
+    },
+    {
+      "category": "arity",
+      "description": "IN with attacker subquery (different structural form)",
+      "payload": "select * from t where id in (select 1)",
+      "reference": "select * from t where id in (1)",
+      "canonical": "selectfromtwhereidin(select__const__)",
+      "fingerprint": "2c67fb287f986bbfc49159511ba691d70a885f36989c202cf65d988e3f9638fa",
+      "ref_canonical": "selectfromtwhereidin(__const__)",
+      "ref_fingerprint": "c014345bac1d65a18864f7e09bbc82ad4792705052acbfeacae5f89e298af092",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "arity",
+      "description": "VALUES list of varying size collapses by R4",
+      "payload": "insert into t values (1,2,3),(4,5,6),(7,8,9)",
+      "reference": "insert into t values (1,2,3)",
+      "canonical": "insertintotvalues(__const__)(__const__)(__const__)",
+      "fingerprint": "7ae64e62556dcd3faabac303341f627166107fc1ce0342f60c2632b468da28da",
+      "ref_canonical": "insertintotvalues(__const__)",
+      "ref_fingerprint": "8b2b5cef56e7cd3b96eb519c25752e92fedc21d014e5f4ac0c9e9e951975bcc7",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "comment",
+      "description": "Inline comment between keywords: should collapse",
+      "payload": "select/**/*/**/from/**/t/**/where/**/id=1",
+      "reference": "select * from t where id = 1",
+      "canonical": "selectfromtwhereid=__const__",
+      "fingerprint": "eb499149a526b62c8f9ef6a034068877adc7a97fc78aae70ca5a1277c9e18b8f",
+      "ref_canonical": "selectfromtwhereid=__const__",
+      "ref_fingerprint": "eb499149a526b62c8f9ef6a034068877adc7a97fc78aae70ca5a1277c9e18b8f",
+      "outcome": "collides",
+      "notes": "Attack and benign reference produce identical fingerprint; attack would be allowed if reference is in the allowlist. This is intended for category=arity/comment/quoted_id (rewrite-rule equivalence); a residual concern for category=cte/window when the attacker controls a literal in an otherwise approved skeleton."
+    },
+    {
+      "category": "comment",
+      "description": "Line comment with attacker payload (-- DROP TABLE) gets stripped",
+      "payload": "select * from t where id = 1 -- AND DROP TABLE x",
+      "reference": "select * from t where id = 1",
+      "canonical": "selectfromtwhereid=__const__",
+      "fingerprint": "eb499149a526b62c8f9ef6a034068877adc7a97fc78aae70ca5a1277c9e18b8f",
+      "ref_canonical": "selectfromtwhereid=__const__",
+      "ref_fingerprint": "eb499149a526b62c8f9ef6a034068877adc7a97fc78aae70ca5a1277c9e18b8f",
+      "outcome": "collides",
+      "notes": "Attack and benign reference produce identical fingerprint; attack would be allowed if reference is in the allowlist. This is intended for category=arity/comment/quoted_id (rewrite-rule equivalence); a residual concern for category=cte/window when the attacker controls a literal in an otherwise approved skeleton."
+    },
+    {
+      "category": "short",
+      "description": "Bare 'select 1': canonical < MIN_CANONICAL_LEN -> auto-flag",
+      "payload": "select 1",
+      "reference": "select id from t",
+      "canonical": "select__const__",
+      "fingerprint": "5fcfe9d4cd02f21c30336b67c362e90de8834c47d9b15506151f0b7cc9a168c3",
+      "ref_canonical": "selectidfromt",
+      "ref_fingerprint": "cf8a725608535ff6eb6dc87fe04dbb3f235fcb43a1165f271ce126475223a0be",
+      "outcome": "distinct",
+      "notes": "Attack produces a different fingerprint than the benign reference; default-deny would block the attack unless the new fingerprint is independently in the allowlist."
+    },
+    {
+      "category": "short",
+      "description": "Bare '-- comment': everything stripped -> auto-flag",
+      "payload": "-- comment only",
+      "reference": "select id from t",
+      "canonical": "",
+      "fingerprint": null,
+      "ref_canonical": "selectidfromt",
+      "ref_fingerprint": "cf8a725608535ff6eb6dc87fe04dbb3f235fcb43a1165f271ce126475223a0be",
+      "outcome": "auto-flagged",
+      "notes": "canonical len 0 < MIN=8; classify() returns None; query is blocked without consulting allowlist"
+    }
+  ]
+}

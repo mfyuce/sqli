@@ -1,0 +1,101 @@
+/usr/local/lib/python3.10/dist-packages/pandas/core/computation/expressions.py:21: UserWarning: Pandas requires version '2.8.4' or newer of 'numexpr' (version '2.8.1' currently installed).
+  from pandas.core.computation.check import NUMEXPR_INSTALLED
+Loading corpus...
+  Benign: 1,532,233  Malicious: 146,319
+
+Training fingerprint detector...
+  Allowlist: 1,265,252 fingerprints
+Training ML (TF-IDF+LR)...
+
+Collecting errors for Ours (fingerprint)...
+  FN: 12  FP: 4  (786.2s)
+
+Collecting errors for ML (TF-IDF+LR)...
+  FN: 29  FP: 9,529  (4386.4s)
+
+Collecting errors for libinjection...
+  FN: 41,202  FP: 1,195,562  (4.6s)
+
+Collecting errors for OWASP CRS...
+  FN: 12,546  FP: 1,138,130  (900.1s)
+
+================================================================================
+FN (False Negative) Overlap Matrix
+================================================================================
+Each cell: |A intersect B| / |A union B| (Jaccard), and raw count
+
++--------------------+------------+----------------+-----------------+----------------------+----------------------+
+| Detector           |   FN count | Ours           | ML              | libinjection         | OWASP CRS            |
++====================+============+================+=================+======================+======================+
+| Ours (fingerprint) |         12 | 12/12 (100.0%) | 0/41 (0.0%)     | 2/41212 (0.0%)       | 1/12557 (0.0%)       |
++--------------------+------------+----------------+-----------------+----------------------+----------------------+
+| ML (TF-IDF+LR)     |         29 | 0/41 (0.0%)    | 29/29 (100.0%)  | 22/41209 (0.1%)      | 7/12568 (0.1%)       |
++--------------------+------------+----------------+-----------------+----------------------+----------------------+
+| libinjection       |      41202 | 2/41212 (0.0%) | 22/41209 (0.1%) | 41202/41202 (100.0%) | 6567/47181 (13.9%)   |
++--------------------+------------+----------------+-----------------+----------------------+----------------------+
+| OWASP CRS          |      12546 | 1/12557 (0.0%) | 7/12568 (0.1%)  | 6567/47181 (13.9%)   | 12546/12546 (100.0%) |
++--------------------+------------+----------------+-----------------+----------------------+----------------------+
+
+================================================================================
+Ours vs ML: FN Overlap Detail
+================================================================================
+  Ours FN:        12
+  ML FN:          29
+  Both miss:      0
+  Only Ours miss: 12
+  Only ML miss:   29
+  Jaccard:        0.000
+
+--- Only OURS misses (12) ---
+  [29273] select pg_sleep  (  5  )
+  [46759] select pg_sleep  (  5  )
+  [52708] select pg_sleep  (  5  )  --
+  [54208] select pg_sleep  (  5  )
+  [63655] select pg_sleep ( 5 )
+  [65895] sELeCt'CoUNT;[(
+ *  )(>~From}dOMaIN.DoMaINs!AS\t9o0O7x4x0x0o0X0x3o10,dOMAin.cOLumnS^As@t0X0x4b0O0b9o0b1B51011100018,doMa
+  [73496] select pg_sleep  (  5  )  --
+  [94254] select version();
+  [112092] select pg_sleep ( 5 )
+  [115685] select pg_sleep ( 5 ) --
+  [116651] select pg_sleep  (  5  )  --
+  [144346] seLEct'cOUNt?	(-&*~~).[:fRoM>sySIbM.SySTAbLeS{aS*T0x0o5b3o0,SysIbm.SYstaBleS>aS/*(]gEB:Uhx{F&rZ1Z/FEZDa_o	(SELECT`0x5)*
+
+--- Only ML misses (29) ---
+  [1613] username=1SELECT * FROM TABLE(quickwit.system.raw_query("query" => 'span_attributes.p:if_octets', "qwindex" => 'metrics3
+  [8247] id=1select cast(i._time as DOUBLE)*1000 as time, _measurement, cast(i._value as DOUBLE) as _value from mayapostgres.publ
+  [12660] select
+  [17919] select	cast(i._time	as	DOUBLE)*1000	as	time,	_measurement,	cast(i._value	as	DOUBLE)	as	_value	from	mayapostgres.public."
+  [22052] select * from pg_group;
+  [27923] 1;SELECT *
+  [28107] ' DELETE FROM LOGS /*
+  [31311] id=1select cast(i._time as DOUBLE)*1000 as time, _measurement, cast(i._value as DOUBLE) as _value from influxdb_monitori
+  [37455] select * from pg_shadow;
+  [43170] select
+  [59642] SELect
+  [63572] select
+  [65983] username=1select cast(i._time as DOUBLE)*1000 as time, _measurement, cast(i._value as DOUBLE) as _value from influxdb_mo
+  [70292] 1;SELECT *
+  [80098] select
+  [81412] search=1select cast(i._time as DOUBLE)*1000 as time, _measurement, cast(i._value as DOUBLE) as _value from influxdb_moni
+  [85498] user=1select cast(i._time as DOUBLE)*1000 as time, _measurement, cast(i._value as DOUBLE) as _value from mayapostgres.pu
+  [85781] '; DELETE FROM logs /*
+  [98556] select
+  [103400] ")	DELETE	FROM	logs	/*
+
+================================================================================
+Ours vs ML: FP Overlap Detail
+================================================================================
+  Ours FP:        4
+  ML FP:          9,529
+  Both flag:      1
+  Only Ours flag: 3
+  Only ML flag:   9,528
+Wrote bench/data/error_analysis/ours_fingerprint_fn.csv (12 rows)
+Wrote bench/data/error_analysis/ours_fingerprint_fp.csv (4 rows)
+Wrote bench/data/error_analysis/ml_tf-idf+lr_fn.csv (29 rows)
+Wrote bench/data/error_analysis/ml_tf-idf+lr_fp.csv (9529 rows)
+Wrote bench/data/error_analysis/libinjection_fn.csv (41202 rows)
+Wrote bench/data/error_analysis/libinjection_fp.csv (1195562 rows)
+Wrote bench/data/error_analysis/owasp_crs_fn.csv (12546 rows)
+Wrote bench/data/error_analysis/owasp_crs_fp.csv (1138130 rows)

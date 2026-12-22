@@ -1,0 +1,40 @@
+{
+  "protocol": "R2-5(b): ML baseline (TF-IDF char n-grams + LR) under source-disjoint split",
+  "split_seed": 42,
+  "train_frac_malicious": 0.8,
+  "grafana_sample_cap": 200000,
+  "seed_sources": [
+    "grafana"
+  ],
+  "counts": {
+    "grafana_total": 1492622,
+    "grafana_train_sample": 200000,
+    "non_grafana_benign_eval": 39611,
+    "malicious_total": 146319,
+    "malicious_train": 117055,
+    "malicious_test": 29264
+  },
+  "row_weighted_ml": {
+    "tp": 29264,
+    "fp": 39611,
+    "tn": 0,
+    "fn": 0,
+    "benign_eval": 39611,
+    "malicious_eval": 29264,
+    "tpr": 1.0,
+    "tpr_ci95": [
+      0.9998687433104054,
+      1.0
+    ],
+    "benign_block_fpr": 1.0,
+    "fpr_ci95": [
+      0.9999030262435783,
+      0.9999999999999999
+    ],
+    "malicious_allow_fnr": 0.0,
+    "fnr_ci95": [
+      0.0,
+      0.0001312566895947667
+    ]
+  }
+}

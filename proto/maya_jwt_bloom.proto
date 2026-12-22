@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+import "google/protobuf/any.proto";
+import "google/protobuf/descriptor.proto";
+
+package maya_jwt_bloom;
+
+// Define a protobuf FileOption that defines the gNMI service version.
+extend google.protobuf.FileOptions {
+  // The gNMI service semantic version.
+  string maya_jwt_bloom_service = 1001;
+}
+
+option (maya_jwt_bloom_service) = "0.8.0";
+
+option go_package = "github.com/openconfig/maya/jwt_bloom/proto/";
+option java_multiple_files = true;
+option java_outer_classname = "MayaJwtBloomProto";
+option java_package = "com.github.maya.jwt_bloom.proto";
+
+
+service MayaJwtBloom {
+  rpc Add(AddRequest) returns (AddResponse);
+  rpc MultiAdd(MultiAddRequest) returns (MultiAddResponse); // New method
+  rpc Check(CheckRequest) returns (CheckResponse);
+  rpc GetKeys(GetKeysRequest) returns (GetKeysResponse);
+}
+
+message AddRequest {
+  string subject = 1;
+  string bucket = 2;
+}
+
+message AddResponse {
+  string message = 1;
+}
+
+message MultiAddRequest {              // New message
+  repeated AddRequest requests = 1;
+}
+
+message MultiAddResponse {             // New message
+  repeated AddResponse responses = 1;  // optionally include responses per item
+}
+
+message CheckRequest {
+  string subject=1;
+  string bucket = 2;
+}
+
+message CheckResponse {
+  bool result = 1;
+}
+
+message GetKeysRequest {
+  string bucket = 2;
+}
+
+message GetKeysResponse {
+  repeated string keys = 1;
+}
+
